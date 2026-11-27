@@ -33,10 +33,24 @@
     .nota { margin: 10px 0 0 !important; font-size: 11px !important; color: #a8a29e !important; }
     .etiqueta { background: none; border: none; box-shadow: none; color: #fff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 3px #000; }
     .leaflet-tooltip.etiqueta::before { display: none; }
+    .volver {
+      position: absolute; z-index: 1000; top: calc(12px + env(safe-area-inset-top)); left: max(12px, calc((100% - 492px) / 2)); /* 492 = ancho de la tarjeta con su relleno */
+      display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px 9px 10px;
+      background: #fff; color: #ea580c; border-radius: 999px; text-decoration: none;
+      font-weight: 700; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.3);
+    }
+    .volver svg { width: 18px; height: 18px; }
+    .volver:hover { background: #fff7ed; }
+    .volver:focus-visible { outline: 3px solid #fdba74; outline-offset: 2px; }
   </style>
 </head>
 <body>
   <div id="mapa" role="img" aria-label="Mapa satelital con el contorno del Terreno Las Tunas"></div>
+
+  <a class="volver" id="volver" href="./terreno_las_tunas.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    Volver
+  </a>
 
   <div class="tarjeta">
     <h1>Terreno Las Tunas · 7,3 ha</h1>
@@ -51,6 +65,14 @@
 
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    // Volver: si se llegó desde el mismo sitio, vuelve atrás; si no (enlace directo), va a la ficha.
+    document.getElementById('volver').addEventListener('click', function (e) {
+      if (document.referrer && new URL(document.referrer).host === location.host && history.length > 1) {
+        e.preventDefault();
+        history.back();
+      }
+    });
+
     // Contorno aproximado del rol 531-698 (Cauquenes), sacado de la cartografía del SII.
     var contorno = [
       [-36.1169778, -72.4665292], [-36.1174668, -72.4652396], [-36.1175519, -72.4651081],
