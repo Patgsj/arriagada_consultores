@@ -36,6 +36,9 @@
     .nota { margin: 10px 0 0 !important; font-size: 11px !important; color: #a8a29e !important; }
     .etiqueta { background: none; border: none; box-shadow: none; color: #fff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 3px #000; }
     .leaflet-tooltip.etiqueta::before { display: none; }
+    .etiqueta, .acceso { animation: aparecer .9s ease-out both; }
+    @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .etiqueta, .acceso { animation: none; } }
     .volver {
       position: absolute; z-index: 1000; top: calc(12px + env(safe-area-inset-top)); left: max(12px, calc((100% - 492px) / 2)); /* 492 = ancho de la tarjeta con su relleno */
       display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px 9px 10px;
@@ -86,19 +89,89 @@
     ];
     var acceso = [-36.1176, -72.4672];
 
-    var mapa = L.map('mapa', { zoomControl: false, attributionControl: true });
+    var mapa = L.map('mapa', { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
     L.control.zoom({ position: 'topright' }).addTo(mapa);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19, attribution: 'Imágenes © Esri'
+    // Sin descargar imágenes en cada paso del zoom: así la animación no se traba.
+    var satelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: 'Imágenes © Esri', updateWhenZooming: false, keepBuffer: 4
     }).addTo(mapa);
 
-    var predio = L.polygon(contorno, { color: '#ea580c', weight: 3, fillColor: '#ea580c', fillOpacity: 0.18 }).addTo(mapa);
-    predio.bindTooltip('Las Tunas · 7,3 ha', { permanent: true, direction: 'center', className: 'etiqueta' });
-    L.circleMarker(acceso, { radius: 7, color: '#fff', weight: 2, fillColor: '#ea580c', fillOpacity: 1 })
-      .addTo(mapa).bindPopup('Acceso norte');
+    var predio = L.polygon(contorno, { color: '#ea580c', weight: 3, fillColor: '#ea580c', fillOpacity: 0.18 });
+    var marcaAcceso = L.circleMarker(acceso, { radius: 7, color: '#fff', weight: 2, fillColor: '#ea580c', fillOpacity: 1, className: 'acceso' })
+      .bindPopup('Acceso norte');
+    // Deja espacio arriba para Volver y abajo para la tarjeta (según su alto real).
+    var encuadre = { paddingTopLeft: [16, 64], paddingBottomRight: [16, document.querySelector('.tarjeta').offsetHeight + 28] };
+    var sinAnimacion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Deja espacio abajo para la tarjeta.
-    mapa.fitBounds(predio.getBounds(), { paddingTopLeft: [30, 30], paddingBottomRight: [30, 200] });
+    function mostrarTodo() {
+      predio.addTo(mapa);
+      predio.bindTooltip('Las Tunas · 7,3 ha', { permanent: true, direction: 'center', className: 'etiqueta' }).openTooltip();
+      marcaAcceso.addTo(mapa);
+    }
+
+    var VUELO = 1.8; // segundos que tarda la cámara en llegar; el trazo dura lo mismo
+
+    // El contorno se va dibujando mientras la cámara se acerca.
+    var trazo;
+    function empezarTrazo() {
+      predio.setStyle({ fillOpacity: 0 }).addTo(mapa);
+      trazo = predio.getElement();
+      trazo.setAttribute('pathLength', '1');          // largo fijo: no cambia con el zoom
+      trazo.style.strokeDasharray = '1';
+      trazo.style.strokeDashoffset = '1';
+      trazo.getBoundingClientRect(); // fija el estado inicial antes de animar
+      trazo.style.transition = 'stroke-dashoffset ' + VUELO + 's cubic-bezier(.65,0,.35,1), fill-opacity .8s ease';
+      trazo.style.strokeDashoffset = '0';
+    }
+
+    // Con la cámara quieta: relleno, etiqueta y acceso.
+    function mostrarDetalles() {
+      trazo.style.strokeDasharray = ''; // línea continua de nuevo
+      trazo.style.strokeDashoffset = '';
+      trazo.removeAttribute('pathLength');
+      trazo.style.fillOpacity = 0.18;
+      predio.options.fillOpacity = 0.18;
+      predio.bindTooltip('Las Tunas · 7,3 ha', { permanent: true, direction: 'center', className: 'etiqueta' }).openTooltip();
+      marcaAcceso.addTo(mapa);
+    }
+
+    var limites = L.latLngBounds(contorno);
+    if (sinAnimacion) {
+      mapa.fitBounds(limites, encuadre);
+      mostrarTodo();
+    } else {
+      // Parte lejos, mostrando la zona, y se acerca hasta el terreno.
+      // Espera a que cargue la vista inicial antes de moverse (máximo 2,5 s).
+      mapa.setView(limites.getCenter(), 13);
+      var partio = false;
+      function partir() {
+        if (partio) return;
+        partio = true;
+        empezarTrazo();
+        // Redibuja el contorno en cada cuadro del vuelo: si no, Leaflet lo amplía como imagen y la línea engorda.
+        var capa = mapa.getRenderer(predio);
+        function redibujar() { capa._update(); predio.redraw(); }
+        mapa.on('zoom', redibujar);
+        // Acercamiento propio con arranque y llegada suaves (el flyTo de Leaflet parte de golpe).
+        var destino = mapa._getBoundsCenterZoom(limites, encuadre);
+        var c0 = mapa.getCenter(), z0 = mapa.getZoom(), t0 = null;
+        var suave = function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+        mapa._moveStart(true, false);
+        function cuadro(ahora) {
+          if (t0 === null) t0 = ahora;
+          var t = Math.min(1, (ahora - t0) / (VUELO * 1000)), k = suave(t);
+          var centro = L.latLng(c0.lat + (destino.center.lat - c0.lat) * k, c0.lng + (destino.center.lng - c0.lng) * k);
+          mapa._move(centro, z0 + (destino.zoom - z0) * k, { flyTo: true });
+          if (t < 1) { requestAnimationFrame(cuadro); return; }
+          mapa._moveEnd(true);
+          mapa.off('zoom', redibujar);
+          setTimeout(mostrarDetalles, 120);
+        }
+        requestAnimationFrame(cuadro);
+      }
+      satelite.once('load', function () { setTimeout(partir, 250); });
+      setTimeout(partir, 2500);
+    }
   </script>
 </body>
 </html>
