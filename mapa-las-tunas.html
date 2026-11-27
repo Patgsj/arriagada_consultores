@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Ubicación Terreno Las Tunas 7,3 ha, Cauquenes | Arriagada Consultores</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Mapa satelital con el contorno del Terreno Las Tunas (7,3 ha), camino Quirihue–Cauquenes.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Terreno Las Tunas · 7,3 ha · Cauquenes">
+  <meta property="og:description" content="Toca para ver el terreno en el mapa satelital y abrirlo en Google Maps.">
+  <meta property="og:image" content="https://arriagadaconsultores.cl/assets/img_cards_propiedades/Terreno_sector_Las_Tunas.webp">
+  <meta property="og:url" content="https://arriagadaconsultores.cl/mapa-las-tunas.html">
+  <link rel="icon" href="./assets/img/FAVICON-arriagada-consultores.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body { margin: 0; height: 100%; font-family: Poppins, system-ui, -apple-system, "Segoe UI", sans-serif; background: #1c1917; }
+    #mapa { position: absolute; inset: 0; }
+    .tarjeta {
+      position: absolute; z-index: 1000; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+      max-width: 460px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 14px 16px;
+      box-shadow: 0 6px 24px rgba(0,0,0,.3);
+    }
+    .tarjeta h1 { margin: 0; font-size: 17px; color: #1c1917; }
+    .tarjeta p { margin: 4px 0 12px; font-size: 13px; color: #57534e; }
+    .botones { display: flex; gap: 8px; flex-wrap: wrap; }
+    .botones a {
+      flex: 1 1 130px; text-align: center; text-decoration: none; font-weight: 700; font-size: 14px;
+      padding: 11px 10px; border-radius: 10px;
+    }
+    .principal { background: #ea580c; color: #fff; }
+    .secundario { background: #fff; color: #ea580c; border: 1.5px solid #ea580c; }
+    .nota { margin: 10px 0 0 !important; font-size: 11px !important; color: #a8a29e !important; }
+    .etiqueta { background: none; border: none; box-shadow: none; color: #fff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 3px #000; }
+    .leaflet-tooltip.etiqueta::before { display: none; }
+  </style>
+</head>
+<body>
+  <div id="mapa" role="img" aria-label="Mapa satelital con el contorno del Terreno Las Tunas"></div>
+
+  <div class="tarjeta">
+    <h1>Terreno Las Tunas · 7,3 ha</h1>
+    <p>Camino Quirihue–Cauquenes, Región del Maule.</p>
+    <div class="botones">
+      <a class="principal" href="https://www.google.com/maps/dir/?api=1&amp;destination=-36.1176,-72.4672" target="_blank" rel="noopener">Cómo llegar</a>
+      <a class="secundario" href="https://www.google.com/maps/search/?api=1&amp;query=-36.1176,-72.4672" target="_blank" rel="noopener">Abrir en Google Maps</a>
+      <a class="secundario" href="./terreno_las_tunas.html">Ver ficha</a>
+    </div>
+    <p class="nota">Contorno aproximado. El punto naranjo marca el acceso norte.</p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Contorno aproximado del rol 531-698 (Cauquenes), sacado de la cartografía del SII.
+    var contorno = [
+      [-36.1169778, -72.4665292], [-36.1174668, -72.4652396], [-36.1175519, -72.4651081],
+      [-36.1226115, -72.4679767], [-36.122654, -72.4680293], [-36.122654, -72.4681346],
+      [-36.1225903, -72.4682662], [-36.1223352, -72.4684767], [-36.1223777, -72.4687662],
+      [-36.1225265, -72.4691347], [-36.1225052, -72.4692136], [-36.1224415, -72.4692399],
+      [-36.1179133, -72.4667134], [-36.1177857, -72.4669503]
+    ];
+    var acceso = [-36.1176, -72.4672];
+
+    var mapa = L.map('mapa', { zoomControl: false, attributionControl: true });
+    L.control.zoom({ position: 'topright' }).addTo(mapa);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: 'Imágenes © Esri'
+    }).addTo(mapa);
+
+    var predio = L.polygon(contorno, { color: '#ea580c', weight: 3, fillColor: '#ea580c', fillOpacity: 0.18 }).addTo(mapa);
+    predio.bindTooltip('Las Tunas · 7,3 ha', { permanent: true, direction: 'center', className: 'etiqueta' });
+    L.circleMarker(acceso, { radius: 7, color: '#fff', weight: 2, fillColor: '#ea580c', fillOpacity: 1 })
+      .addTo(mapa).bindPopup('Acceso norte');
+
+    // Deja espacio abajo para la tarjeta.
+    mapa.fitBounds(predio.getBounds(), { paddingTopLeft: [30, 30], paddingBottomRight: [30, 200] });
+  </script>
+</body>
+</html>
