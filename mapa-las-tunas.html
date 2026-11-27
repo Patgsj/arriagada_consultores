@@ -23,13 +23,16 @@
     }
     .tarjeta h1 { margin: 0; font-size: 17px; color: #1c1917; }
     .tarjeta p { margin: 4px 0 12px; font-size: 13px; color: #57534e; }
-    .botones { display: flex; gap: 8px; flex-wrap: wrap; }
+    .botones { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .botones .principal { grid-column: 1 / -1; }
+    @media (max-width: 389px) { .botones { grid-template-columns: minmax(0, 1fr); } }
     .botones a {
-      flex: 1 1 130px; text-align: center; text-decoration: none; font-weight: 700; font-size: 14px;
-      padding: 11px 10px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+      min-height: 46px; padding: 0 10px; border: 2px solid transparent; border-radius: 10px;
+      text-align: center; text-decoration: none; font-weight: 700; font-size: 14px; line-height: 1.2; white-space: nowrap;
     }
-    .principal { background: #ea580c; color: #fff; }
-    .secundario { background: #fff; color: #ea580c; border: 1.5px solid #ea580c; }
+    .botones .principal { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .botones .secundario { background: #fff; color: #ea580c; border-color: #ea580c; font-size: 13px; padding: 0 6px; }
     .nota { margin: 10px 0 0 !important; font-size: 11px !important; color: #a8a29e !important; }
     .etiqueta { background: none; border: none; box-shadow: none; color: #fff; font-weight: 700; font-size: 13px; text-shadow: 0 1px 3px #000; }
     .leaflet-tooltip.etiqueta::before { display: none; }
