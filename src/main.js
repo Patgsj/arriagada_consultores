@@ -306,6 +306,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Testimonios: una tarjeta por slide; avanza solo cada 6 s (se pausa con el mouse encima) y tiene flechas en escritorio
+  if (document.querySelector('.testimoniosSwiper')) {
+    new Swiper(".testimoniosSwiper", {
+      slidesPerView: 1, spaceBetween: 24, loop: true, speed: 700,
+      autoplay: { delay: 6000, disableOnInteraction: false, pauseOnMouseEnter: true },
+      pagination: { el: ".testimonios-pagination", clickable: true },
+      navigation: { nextEl: ".testimonios-next", prevEl: ".testimonios-prev" },
+    });
+  }
+
   if (document.querySelector('.pricingSwiper')) {
     new Swiper(".pricingSwiper", {
       slidesPerView: 1, spaceBetween: 30, loop: true, speed: 700,
@@ -576,7 +586,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ]);
 
       if (!mapa) {
-        mapa = L.map(contenedor);
+        mapa = L.map(contenedor, { zoomSnap: 0.1 }); // zoom fino: el encuadre final llena el mapa en vez de quedar al nivel entero de abajo
         capaSatelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
           maxZoom: 19,
           attribution: 'Imagen &copy; Esri, Maxar, Earthstar Geographics'
@@ -592,7 +602,8 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         onEachFeature: (f, capa) => {
           capa.bindTooltip(`<strong>${`${boton.dataset.mapaEtiqueta ?? 'Lote'} ${f.properties.lote}`.trim()}</strong>`, {
-            permanent: true, direction: 'center', className: 'lote-etiqueta'
+            permanent: true, direction: 'center', className: 'lote-etiqueta',
+            offset: f.properties.desfase || [0, 0] // px, para lotes angostos cuya etiqueta cae sobre el borde
           });
         }
       });
